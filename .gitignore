@@ -1,6 +1,8 @@
 # Original game data used by development checks is supplied locally.
 /Original Sub Culture/
 /Extracted Original Data/
+/Subculture ISO/
+/Sub-Culture_*.zip
 
 # Conversions of original game models/textures are generated locally.
 /godot/assets/
