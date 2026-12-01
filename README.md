@@ -17,7 +17,6 @@ Latest release is available [here](https://github.com/Hendar23/OpenSC/releases).
 
 <img width="1920" height="1080" alt="OpenSC 2026-10-27 21-57-30" src="https://github.com/user-attachments/assets/fb41cc38-aa36-4b3c-9b8c-f06a5a1fdee2" />
 
-## Enhancements
 OpenSC offers a few enhancements over the original:
 
 ### Mod Support
@@ -34,6 +33,7 @@ OpenSC offers a few enhancements over the original:
 ### Interface & Quality of Life
 - **New main menu**
   - Replaced static main menu with a live in game view.
+- **Proper 3D cockpit in 1st person view**
 - **Photo and Action Replay Modes**
   - Pauses the game and gives full camera control for taking screenshots.
   - Replay the last 30 seconds of action from any angle.
@@ -65,6 +65,8 @@ Default bindings use Xbox button names. Controls can be changed in the **Control
 | A | Accept docking or delivery prompt |
 | B | Decline docking or delivery prompt |
 | Y | Switch between cockpit and external view |
+| Right Stick Button | Toggle 1st person freelook |
+| Hold RMB | Enable 1st person free look |
 | Hold LB, then press Y | Open or close the map |
 | Hold RB, then press Y | Toggle bottom camera |
 | Hold RB, then press B | Toggle rear camera |
