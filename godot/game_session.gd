@@ -103,7 +103,7 @@ func _reset_loaded_world() -> void:
 	game._clear_session_effects(game.world_root)
 	game.pilot.hull_rating = 100; game.pilot.radiation_rating = 0
 	game.pilot.restore_health(); game.pilot.collision_layer = 2
-	game.pilot.collision_mask = 13; game.pilot.active = true; game.pilot.controls_enabled = true
+	game.pilot.collision_mask = game.pilot.surface_mode_mask(13); game.pilot.active = true; game.pilot.controls_enabled = true
 	game.weapons.show()
 	game.equipment.show()
 	game.pilot.visual.show()

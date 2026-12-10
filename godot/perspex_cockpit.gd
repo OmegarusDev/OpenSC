@@ -30,6 +30,8 @@ var glass := ShaderMaterial.new()
 var optics := ShaderMaterial.new()
 var pane: MeshInstance3D
 var source_view: SubViewport
+var bound_runoff: RefCounted
+var applied_air_exposure := 0.0
 var source_camera: Camera3D
 var normal_mask := 0
 var redirected := false
@@ -226,18 +228,37 @@ func refresh() -> void:
 	show()
 	game.cockpit_hud.mount_instruments(self, INSTRUMENT_REFERENCE_EYE, RENDER_LAYER)
 	var bend: float = game.cockpit_tuning.bend
-	if source_view != null and (bend > 0.0 or night_vision):
+	var surface_view: bool = game.surfacing.view_above
+	_update_canopy_water()
+	if source_view != null and (bend > 0.0 or night_vision or surface_view or applied_air_exposure > 0.0):
 		if not redirected: normal_mask = game.camera.cull_mask
 		redirected = true
 		game.camera.cull_mask = RENDER_LAYER
 		game.camera.set_meta("redirected_scene_camera", source_camera)
-		_update_source(OVERSCAN if bend > 0.0 else 1.0)
+		_update_source(OVERSCAN if bend > 0.0 or applied_air_exposure > 0.0 else 1.0)
 	elif redirected:
 		game.camera.cull_mask = normal_mask
 		if game.camera.has_meta("redirected_scene_camera"): game.camera.remove_meta("redirected_scene_camera")
 		source_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		redirected = false
 	pane.visible = redirected
+
+func _update_canopy_water() -> void:
+	var exposure: float = game.surfacing.air_exposure
+	if applied_air_exposure != exposure:
+		applied_air_exposure = exposure
+		optics.set_shader_parameter("air_exposure", exposure)
+	if exposure <= 0.0: return
+	var runoff: RefCounted = game.surfacing.runoff
+	optics.set_shader_parameter("drain_time", game.surfacing.drain_time)
+	optics.set_shader_parameter("runners_active", runoff != null and runoff.running)
+	if runoff == null: return
+	if runoff != bound_runoff:
+		bound_runoff = runoff
+		optics.set_shader_parameter("bead_map", runoff.bead_texture)
+	if runoff.running:
+		optics.set_shader_parameter("runners", runoff.rendered_runners)
+		optics.set_shader_parameter("runoff_direction", runoff.downstream)
 
 
 func _update_source(overscan: float) -> void:
@@ -262,7 +283,8 @@ func _update_source(overscan: float) -> void:
 		last_camera_fov = camera.fov
 		source_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(camera.fov) * 0.5) * overscan))
 	if source_camera.environment != camera.environment: source_camera.environment = camera.environment
-	if source_camera.attributes != camera.attributes: source_camera.attributes = camera.attributes
+	var attributes: CameraAttributes = game.surfacing.surface_lens if game.surfacing.view_above else camera.attributes
+	if source_camera.attributes != attributes: source_camera.attributes = attributes
 	var target_mask := normal_mask & ~RENDER_LAYER
 	if source_camera.cull_mask != target_mask: source_camera.cull_mask = target_mask
 	source_camera.global_transform = camera.global_transform

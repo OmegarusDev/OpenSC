@@ -236,7 +236,7 @@ func request_docking() -> bool:
 	pilot.pending_reset = false
 	pilot.movement.angular_velocity = pilot.angular_velocity
 	if pilot.velocity.length() > 0.00001 or pilot.movement.angular_velocity.length() > 0.00001:
-		pilot.collision_mask = saved_collision_mask
+		pilot.collision_mask = pilot.surface_mode_mask(saved_collision_mask)
 		_transition(Stage.SETTLE)
 	else: _transition(Stage.ALIGN)
 	docking_started.emit()
@@ -450,7 +450,8 @@ func _set_open(amount: float) -> void:
 func _restore_pilot() -> void:
 	pilot.docking_in_progress = false
 	pilot.set_meta("transit_tools", false)
-	pilot.collision_mask = saved_collision_mask
+	pilot.collision_mask = pilot.surface_mode_mask(saved_collision_mask)
+	pilot.surface_motion.reset()
 	pilot.active = true
 	pilot.reveal_visual()
 	pilot.velocity = Vector3.ZERO

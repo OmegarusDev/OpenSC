@@ -2076,3 +2076,6 @@ msgstr "Visée automatique du Zapper"
 
 msgid "Could not save settings: %s"
 msgstr "Impossible d’enregistrer les réglages : %s"
+
+msgid "Disable Surfacing: %s"
+msgstr "Désactiver la remontée en surface : %s"

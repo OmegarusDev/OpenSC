@@ -30,6 +30,10 @@ var last_audio_usec := 0
 var capture_total_usec := 0
 var capture_count := 0
 var shader_times := PackedFloat64Array()
+var surface_times := PackedFloat64Array()
+var surface_poses: Array[Transform3D] = []
+var surface_time := 0.0
+var surface_pose := Transform3D.IDENTITY
 var sample_times := PackedFloat64Array()
 var ambient_positions := PackedVector3Array()
 var audio: Node
@@ -38,6 +42,8 @@ func setup(context: Node) -> void:
 	game = context; name = "PhotoReplay"; process_mode = Node.PROCESS_MODE_ALWAYS; process_priority = 1000
 	audio = preload("res://replay_audio.gd").new(); add_child(audio); audio.setup()
 	shader_times.resize(Visual.CAPACITY)
+	surface_times.resize(Visual.CAPACITY)
+	surface_poses.resize(Visual.CAPACITY)
 	sample_times.resize(Visual.CAPACITY)
 	ambient_positions.resize(Visual.CAPACITY)
 	get_tree().node_added.connect(_added)
@@ -146,7 +152,11 @@ func capture(delta: float) -> void:
 	shader_times[tick%Visual.CAPACITY] = fmod(Time.get_ticks_msec()/1000.0,3600.0)
 	sample_times[tick%Visual.CAPACITY] = timeline
 	if is_instance_valid(game.pilot):
-		ambient_positions[tick%Visual.CAPACITY] = game.pilot.get_global_transform_interpolated().origin
+		var index := tick % Visual.CAPACITY
+		var hull: Transform3D = game.pilot.get_global_transform_interpolated()
+		ambient_positions[index] = hull.origin
+		surface_poses[index] = hull
+		surface_times[index] = game.pilot.surface_motion.visual_time()
 	oldest = maxf(0,timeline-DURATION)
 	if audio != null: audio.capture(timeline,oldest)
 	last_audio_usec = Time.get_ticks_usec()-began
@@ -234,6 +244,9 @@ func seek(time: float, continuous: bool = false) -> void:
 	if shader_end < shader_start-1800.0: shader_end += 3600.0
 	RenderingServer.global_shader_parameter_set("osc_replay_time",fmod(lerpf(shader_start,shader_end,fraction),3600.0))
 	RenderingServer.global_shader_parameter_set("osc_replay_active",true)
+	var next_index := mini(low+1,tick) % Visual.CAPACITY
+	surface_time = lerpf(surface_times[low % Visual.CAPACITY], surface_times[next_index], fraction)
+	surface_pose = surface_poses[low % Visual.CAPACITY].interpolate_with(surface_poses[next_index], fraction)
 	var ambient := ambient_positions[low%Visual.CAPACITY].lerp(ambient_positions[mini(low+1,tick)%Visual.CAPACITY],fraction)
 	game.natural_light.set_ambient_source(ambient)
 

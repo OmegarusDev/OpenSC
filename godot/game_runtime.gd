@@ -52,6 +52,7 @@ func _process(delta: float) -> void:
 			game.camera_follow.resume(game.camera.global_position, game.pilot.get_global_transform_interpolated().origin + Vector3.UP * 0.35)
 		game.camera_was_frozen = false
 		game._update_follow_camera(delta)
+	game.surfacing.update_live(delta)
 	game._update_daylight()
 	game._update_radio_messages(delta)
 	if game.developer_ui_visible:

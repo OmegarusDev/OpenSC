@@ -87,6 +87,7 @@ func leave() -> void:
 		if node is CanvasLayer: node.visible = entry.visible
 	saved.clear(); get_tree().paused = false; Input.mouse_mode = mouse_mode
 	if is_instance_valid(game.pilot) and game.pilot.is_inside_tree():
+		game.surfacing.update_live(0.0)
 		if is_instance_valid(game.perspex_cockpit): game.perspex_cockpit.refresh()
 		game._update_daylight()
 		game.game_runtime._update_night_vision()
@@ -143,6 +144,9 @@ func _process(delta: float) -> void:
 	_update_particles()
 
 func _update_camera_lighting() -> void:
+	var time: float = replay.surface_time if replay.playback != null else game.pilot.surface_motion.visual_time()
+	var hull: Transform3D = replay.surface_pose if replay.playback != null else game.pilot.get_global_transform_interpolated()
+	game.surfacing.update_photo(view, time, hull)
 	game.game_lighting.update_background(view,true)
 	if game.front_end.player_graphics.night_vision:
 		game.game_lighting.update_night_vision(view, true)
@@ -163,12 +167,13 @@ func move(direction: Vector3, rise: float, delta: float, speed_scale: float = 1.
 	var aspect := float(get_viewport().get_visible_rect().size.x)/maxf(1,get_viewport().get_visible_rect().size.y)
 	camera_shape.radius = maxf(0.08,sqrt(view.near*view.near+half_height*half_height*(1+aspect*aspect)))
 	var point := view.global_position
-	# Stay below wave troughs as well as the nominal water plane.
-	var ceiling: float = game.pilot.surface_height-absf(float(game.water_visuals.settings.wave_height))-camera_shape.radius
+	# Preserve the underwater-only camera limit when surfacing is disabled.
+	var ceiling: float = INF if game.pilot.surfacing_enabled else game.pilot.surface_height-absf(float(game.water_visuals.settings.wave_height))-camera_shape.radius
 	point.y = minf(point.y,ceiling)
 	motion.y = minf(point.y+motion.y,ceiling)-point.y
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = camera_shape; query.collision_mask = 1; query.margin = 0.01
+	var coast_mask := preload("res://surface_motion.gd").COAST_LAYER if game.pilot.surfacing_enabled else 0
+	query.shape = camera_shape; query.collision_mask = 1 | coast_mask; query.margin = 0.01
 	var space := view.get_world_3d().direct_space_state
 	for slide in range(3):
 		if motion.length_squared() < 0.00000001: break
