@@ -2076,3 +2076,6 @@ msgstr "Zielhilfe für den Zapper"
 
 msgid "Could not save settings: %s"
 msgstr "Einstellungen konnten nicht gespeichert werden: %s"
+
+msgid "Disable Surfacing: %s"
+msgstr "Auftauchen deaktivieren: %s"

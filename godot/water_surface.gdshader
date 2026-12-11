@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 #include "res://natural_light.gdshaderinc"
 #include "res://water_waves.gdshaderinc"
+#include "res://surface_view.gdshaderinc"
 uniform float daylight = 1.0;
 uniform float night_brightness = 0.18;
 uniform float wave_height = 0.04;
@@ -21,6 +22,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (is_above_water(CAMERA_POSITION_WORLD)) { discard; }
 	vec4 wave = vec4(wave_height,wave_size,wave_speed,wave_direction);
 	vec3 waves = wave_sample(world_position.xz,wave);
 	vec2 detail = ripple_detail(ripple_normals,world_position.xz,length(VERTEX),wave);

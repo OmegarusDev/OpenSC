@@ -83,6 +83,7 @@ func _start_game(folder: String) -> void:
 		game.model.free()
 		game.model = null
 	if game.world_root != null:
+		game.surfacing.clear_world()
 		game.world_root.free()
 		game.world_root = null
 	# Terrain and navigation probes need the physics server, while gameplay
@@ -341,6 +342,7 @@ func _setup_actors(folder: String) -> void:
 	game.equipment.activated.connect(func(id: String, active: bool) -> void: game.events.equipment_activated.emit(id,active))
 
 func _finish_start(folder: String) -> void:
+	game.surfacing.prepare_world()
 	if game.radio_feed == null: game._build_radio_feed()
 	var ambient := preload("res://ambient_sounds.gd").new(); ambient.name = "AmbientSounds"
 	game.world_root.add_child(ambient); ambient.setup(game,folder)

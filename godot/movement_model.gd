@@ -56,7 +56,7 @@ func reset_motion() -> void:
 	thrust_force = Vector3.ZERO
 	thrust_torque = Vector3.ZERO
 
-func step(delta: float, basis: Basis, throttle: float, vertical: float, turn: float, pitch: float = 0.0) -> void:
+func step(delta: float, basis: Basis, throttle: float, vertical: float, turn: float, pitch: float = 0.0, neutral_pitch: float = 0.0) -> void:
 	throttle = clampf(throttle, -1.0, 1.0)
 	vertical = clampf(vertical, -1.0, 1.0)
 	turn = clampf(turn, -1.0, 1.0)
@@ -142,7 +142,7 @@ func step(delta: float, basis: Basis, throttle: float, vertical: float, turn: fl
 	if torque_accel.length() > turn_accel: torque_accel = torque_accel.normalized() * turn_accel
 	local_spin += torque_accel * delta
 	var elevation := asin(clampf(forward.y, -1.0, 1.0))
-	var pitch_target := pitch * PITCH_LIMIT
+	var pitch_target := pitch * PITCH_LIMIT + neutral_pitch
 	var pitch_rate := local_spin.dot(pitch_axis)
 	var pitch_accel := (pitch_target - elevation) * float(settings.upright_strength) - pitch_rate * float(settings.upright_damping)
 	var pitch_cap := deg_to_rad(float(settings.pitch_acceleration))

@@ -60,6 +60,7 @@ func receive_radiation(strength: float, delta: float) -> void:
 	if radiation_exposed and is_finite(delta) and delta > 0.0: take_damage(strength * delta * Damage.radiation_protection(radiation_rating),Vector3.ZERO,false)
 
 const Movement = preload("res://movement_model.gd")
+const SurfaceMotion = preload("res://surface_motion.gd")
 const Controls = preload("res://pilot_input.gd")
 const Bubbles = preload("res://propeller_bubbles.gd")
 const SubAudio = preload("res://submarine_audio.gd")
@@ -102,6 +103,10 @@ var submarine_audio: Node
 var impact_rumble: Node
 var spawn := Vector3.ZERO
 var surface_height := INF
+var surface_motion := SurfaceMotion.new()
+var surfacing_enabled := false
+var submerged_pose := Transform3D.IDENTITY
+var return_below_surface := false
 var remember_settings := true
 var safe_margin := 0.01
 var velocity: Vector3:
@@ -192,6 +197,8 @@ func _process(delta: float) -> void:
 	submarine_audio.update(delta)
 
 func reset_at(point: Vector3, heading: Basis = Basis.IDENTITY) -> void:
+	surface_motion.reset()
+	return_below_surface = false
 	spawn = Vector3(point.x, minf(point.y, surface_height - surface_clearance(Basis.IDENTITY) - safe_margin), point.z)
 	position = spawn
 	basis = heading.orthonormalized()
@@ -206,6 +213,7 @@ func reset_at(point: Vector3, heading: Basis = Basis.IDENTITY) -> void:
 	if impact_rumble != null: impact_rumble.stop()
 	angular_velocity = Vector3.ZERO
 	reset_transform = global_transform
+	submerged_pose = reset_transform
 	pending_reset = true
 	previous_contacts.clear()
 	previous_rumble_contacts.clear()
@@ -260,6 +268,17 @@ func _sync_visual_rendering() -> void:
 		part.force_update_transform()
 	reset_physics_interpolation()
 
+func set_surfacing_enabled(enabled: bool) -> void:
+	if surfacing_enabled == enabled: return
+	surfacing_enabled = enabled
+	return_below_surface = not enabled
+	if not enabled: surface_motion.reset()
+	if collision_mask != 0: collision_mask = surface_mode_mask(collision_mask)
+
+func surface_mode_mask(mask: int) -> int:
+	if mask == 0: return 0
+	return (mask & ~4) | SurfaceMotion.COAST_LAYER if surfacing_enabled else (mask & ~SurfaceMotion.COAST_LAYER) | 4
+
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if not active: return
 	if pending_reset:
@@ -271,9 +290,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var impact := _contact_impact(state)
 	var impact_speed: float = impact.speed
 	var controls := Controls.read(freelook_device) if controls_enabled and not remote_controlled and not get_meta("diplomat_system_failure",false) else Vector4.ZERO
+	var trim := 0.0
+	if surfacing_enabled:
+		surface_motion.time += state.step
+		trim = surface_motion.neutral_pitch(state.transform, controls.y)
+		if surface_motion.afloat: controls.w = 0.0
 	movement.velocity = state.linear_velocity
 	movement.angular_velocity = state.angular_velocity
-	movement.step(state.step, state.transform.basis, controls.x, controls.y, controls.z, controls.w)
+	movement.step(state.step, state.transform.basis, controls.x, controls.y, controls.z, controls.w, trim)
 	if get_meta("diplomat_system_failure",false): movement.velocity.y -= 0.5*state.step
 	state.linear_velocity = movement.velocity
 	state.angular_velocity = movement.angular_velocity
@@ -293,10 +317,19 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	# Guard both the current location and the next integration step at the surface.
 	# Rotating the fitted hull changes how much room it needs below the surface.
 	var ceiling := surface_height - surface_clearance(pose.basis) - safe_margin
-	pose.origin.y = minf(pose.origin.y, ceiling)
-	if pose.origin.y + state.linear_velocity.y * state.step >= ceiling:
-		state.linear_velocity.y = minf(state.linear_velocity.y, maxf(0.0, (ceiling - pose.origin.y) / state.step))
+	if surfacing_enabled:
+		if pose.origin.y <= ceiling: submerged_pose = pose
+	else:
+		if return_below_surface and pose.origin.y > ceiling:
+			pose.origin.y = ceiling - 0.035
+			if _return_pose_blocked(state.get_space_state(), pose): pose = submerged_pose
+			state.linear_velocity.y = minf(0.0, state.linear_velocity.y)
+		return_below_surface = false
+		pose.origin.y = minf(pose.origin.y, ceiling)
+		if pose.origin.y + state.linear_velocity.y * state.step >= ceiling:
+			state.linear_velocity.y = minf(state.linear_velocity.y, maxf(0.0, (ceiling - pose.origin.y) / state.step))
 	state.transform = pose
+	if surfacing_enabled: surface_motion.apply(state, surface_height, controls.y, movement.thrust_force, trim)
 	movement.velocity = state.linear_velocity
 	movement.angular_velocity = state.angular_velocity
 	previous_velocity = state.linear_velocity
@@ -305,6 +338,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	if impact_speed > 0.0:
 		submarine_audio.call_deferred("impact", impact_speed)
 		apply_impact_damage.call_deferred(impact.damage_speed,impact.inflict)
+
+func _return_pose_blocked(space: PhysicsDirectSpaceState3D, pose: Transform3D) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.collision_mask = 1 | 8
+	query.exclude = [get_rid()]
+	for part in collision_parts:
+		query.shape = part.collider.shape
+		query.transform = pose * part.collider.transform
+		if not space.intersect_shape(query, 1).is_empty(): return true
+	return false
 
 func impact_damage(speed: float, inflict: float = -1.0) -> float:
 	if not is_finite(speed) or not is_finite(inflict) or speed <= (float(movement.settings.impact_damage_threshold) if inflict < 0 else 0.0): return 0.0

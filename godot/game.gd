@@ -6,6 +6,7 @@ var developer_tools := preload("res://developer_tools.gd").new(self)
 var game_world_setup := preload("res://game_world_setup.gd").new(self)
 var game_camera := preload("res://game_camera.gd").new(self)
 var game_lighting := preload("res://game_lighting.gd").new(self)
+var surfacing := preload("res://game_surfacing.gd").new(self)
 var game_dock := preload("res://game_dock.gd").new(self)
 var game_radio := preload("res://game_radio.gd").new(self)
 var game_map_ui := preload("res://game_map_ui.gd").new(self)
@@ -274,6 +275,7 @@ func _build_interface() -> void:
 	)
 	front_end.gameplay_menu.classic_sub_physics_changed.connect(func(enabled: bool) -> void:
 		if is_instance_valid(pilot): pilot.movement.classic_sub_physics = enabled)
+	front_end.gameplay_menu.surfacing_changed.connect(surfacing.set_disabled)
 	front_end.gameplay_menu.random_pirates_changed.connect(func(disabled: bool) -> void:
 		if is_instance_valid(submarine_traffic) and is_instance_valid(submarine_traffic.roaming_population): submarine_traffic.roaming_population.set_disabled(disabled))
 	front_end.gameplay_menu.pirate_weapons_changed.connect(func(enabled: bool) -> void:

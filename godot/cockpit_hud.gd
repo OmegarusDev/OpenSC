@@ -232,7 +232,9 @@ func _refresh_camera_feed() -> void:
 	var main_camera := get_viewport().get_camera_3d()
 	if main_camera != null:
 		rov_camera.fov = main_camera.fov; rov_camera.far = main_camera.far
-		rov_camera.environment = main_camera.environment; rov_camera.attributes = main_camera.attributes
+		var open_air := main_camera.has_meta("open_air_view")
+		rov_camera.environment = null if open_air else main_camera.environment
+		rov_camera.attributes = null if open_air else main_camera.attributes
 
 func _update_rear_camera() -> void:
 	if rear_camera == null or not is_instance_valid(pilot): return

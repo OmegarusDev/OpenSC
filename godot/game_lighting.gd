@@ -106,7 +106,9 @@ func update_background(lighting_camera: Camera3D, sub_lighting: bool) -> void:
 			# empty water with the same camera/exposure shader as fully fogged
 			# surfaces, rather than exposing a separately sampled clear colour.
 			cave_background.material_override.set_shader_parameter("fill_open_water",menu_active)
-			cave_background.visible = menu_active or cave.REGION.has_point(eye) or eye.distance_squared_to(cave.MOUTH) < cave.VIEW_RADIUS * cave.VIEW_RADIUS or game.natural_light.OtherCaveDaylight.near_view(eye)
+			var in_surface_view: bool = game.surfacing.environment != null and lighting_camera.environment == game.surfacing.environment
+			cave_background.visible = not in_surface_view and (menu_active or cave.REGION.has_point(eye) \
+				or eye.distance_squared_to(cave.MOUTH) < cave.VIEW_RADIUS * cave.VIEW_RADIUS or game.natural_light.OtherCaveDaylight.near_view(eye))
 		# Empty space behind cave geometry must match sheltered water, while
 		# the actual surface keeps its daylight material through cave exits.
 		var cave_ambient := 0.0 if sub_lighting else minf(float(game.natural_light.settings.cave_ambient),game.water_environment.ambient_light_energy)

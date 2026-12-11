@@ -10,6 +10,9 @@ signal replay_changed(enabled: bool)
 signal classic_sub_physics_changed(enabled: bool)
 var classic_sub_physics := false
 var classic_sub_physics_button: Button
+signal surfacing_changed(disabled: bool)
+var disable_surfacing := false
+var surfacing_button: Button
 var classic_explosions := false
 signal random_pirates_changed(disabled: bool)
 var disable_random_pirates := false
@@ -53,6 +56,7 @@ func _load_preferences() -> void:
 		crosshair_enabled = bool(config.get_value("gameplay","first_person_crosshair",true))
 		cockpit_3d_enabled = bool(config.get_value("gameplay","cockpit_3d",true))
 		classic_sub_physics = bool(config.get_value("gameplay","classic_sub_physics",false))
+		disable_surfacing = bool(config.get_value("gameplay","disable_surfacing",false))
 		classic_explosions = bool(config.get_value("gameplay","classic_explosions",false))
 		zapper_auto_aim = bool(config.get_value("gameplay","zapper_auto_aim",false))
 		sun_shafts_enabled = bool(config.get_value("gameplay","sun_shafts",true))
@@ -69,6 +73,7 @@ func _load_preferences() -> void:
 func reload_preferences() -> void:
 	var live_options := {
 		"zapper_auto_aim": auto_aim_changed, "classic_sub_physics": classic_sub_physics_changed,
+		"disable_surfacing": surfacing_changed,
 		"disable_random_pirates": random_pirates_changed, "random_pirate_weapons": pirate_weapons_changed,
 		"wildlife_limit": wildlife_limit_changed, "sun_shafts_enabled": sun_shafts_changed,
 		"replay_enabled": replay_changed, "cockpit_3d_enabled": cockpit_3d_changed,
@@ -100,6 +105,7 @@ func _build_menu() -> void:
 	cockpit_3d_button = _button(option_rows, _toggle_cockpit_3d)
 	crosshair_button = _button(option_rows, _toggle_crosshair)
 	replay_button = _button(option_rows, _toggle_replay)
+	surfacing_button = _button(option_rows, _toggle_surfacing)
 	back = _button(layout, close_menu)
 	back.text = "Back"
 	status = Label.new(); status.size = Vector2(320,32)
@@ -126,6 +132,7 @@ func _refresh() -> void:
 	cockpit_3d_button.text = tr("3D cockpit: %s") % (tr("On") if cockpit_3d_enabled else tr("Off"))
 	classic_sub_physics_button.text = tr("Classic Sub physics: %s") % (tr("On") if classic_sub_physics else tr("Off"))
 	replay_button.text = tr("Photo mode replay: %s") % (tr("On") if replay_enabled else tr("Off"))
+	surfacing_button.text = tr("Disable Surfacing: %s") % (tr("On") if disable_surfacing else tr("Off"))
 
 func _toggle_cockpit_3d() -> void:
 	cockpit_3d_enabled = not cockpit_3d_enabled
@@ -145,6 +152,10 @@ func _toggle_classic_explosions() -> Error:
 	classic_explosions = not classic_explosions
 	preload("res://mine_explosion.gd").classic_enabled = classic_explosions
 	return _save()
+
+func _toggle_surfacing() -> void:
+	disable_surfacing = not disable_surfacing
+	_refresh(); surfacing_changed.emit(disable_surfacing); _save()
 
 func _toggle_random_pirates() -> Error:
 	disable_random_pirates = not disable_random_pirates
@@ -210,6 +221,7 @@ func _save() -> Error:
 		config.set_value("gameplay","first_person_crosshair",crosshair_enabled)
 		config.set_value("gameplay","cockpit_3d",cockpit_3d_enabled)
 		config.set_value("gameplay","classic_sub_physics",classic_sub_physics)
+		config.set_value("gameplay","disable_surfacing",disable_surfacing)
 		config.set_value("gameplay","classic_explosions",classic_explosions)
 		if config.has_section_key("gameplay","enhanced_explosions"): config.erase_section_key("gameplay","enhanced_explosions")
 		result = Storage.ensure_parent(settings_path)

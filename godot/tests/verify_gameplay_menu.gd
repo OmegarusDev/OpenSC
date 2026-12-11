@@ -20,7 +20,7 @@ func _run() -> void:
 	front._activate_button("gameplay")
 	var menu: CanvasLayer = front.gameplay_menu
 	check(menu.visible and menu.classic_sub_physics_button.has_focus() and not front.buttons.gameplay.visible,"Gameplay opens focused on Classic Sub physics")
-	check(front.buttons.gameplay.text == "Gameplay" and menu.option_rows.get_child_count() == 4,"Gameplay contains its four play preferences")
+	check(front.buttons.gameplay.text == "Gameplay" and menu.option_rows.get_child_count() == 5,"Gameplay contains the surfacing option")
 	check(menu.layout.theme == front.menu_theme and menu.get_child(0).color.a == 0,"Gameplay matches menu fonts and preserves the live sea")
 	if DisplayServer.get_name() != "headless":
 		for frame in range(5): await process_frame
@@ -68,6 +68,9 @@ func _run() -> void:
 	press(menu,"menu_accept"); check(not menu.crosshair_enabled,"Confirm turns the crosshair Off")
 	press(menu,"menu_down"); check(menu.replay_button.has_focus() and menu.replay_enabled,"Down selects photo replay, enabled by default")
 	press(menu,"menu_accept"); check(not menu.replay_enabled,"Controller can disable replay recording while paused")
+	press(menu,"menu_down")
+	check(menu.surfacing_button.has_focus() and menu.surfacing_button.text == "Disable Surfacing: Off","Surfacing is available by default")
+	press(menu,"menu_accept"); check(menu.disable_surfacing,"Controller can disable surfacing while paused")
 	press(menu,"menu_down"); check(menu.back.has_focus(),"Down selects Back")
 	press(menu,"menu_accept"); check(not menu.visible and front.buttons.gameplay.has_focus(),"Back restores Gameplay option focus")
 	_verify_moved_options(front,menu)
@@ -85,6 +88,7 @@ func _run() -> void:
 	config.set_value("gameplay","enhanced_explosions",false); config.save(path)
 	var restored := Gameplay.new(); restored.settings_path = path; front.add_child(restored)
 	check(restored.classic_sub_physics,"Classic sub physics choice persists on next launch")
+	check(restored.disable_surfacing,"Disable Surfacing persists on next launch")
 	check(restored.bubble_limit == 500,"Bubble limit persists under the existing preference key")
 	check(not restored.crosshair_enabled,"First-person crosshair choice saves and loads")
 	check(not restored.cockpit_3d_enabled,"Classic cockpit choice saves and loads")

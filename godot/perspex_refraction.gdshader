@@ -11,6 +11,7 @@ uniform bool night_vision = false;
 uniform float night_vision_daylight = 0.0;
 
 #include "res://night_vision.gdshaderinc"
+#include "res://canopy_water.gdshaderinc"
 
 varying vec3 shell_point;
 varying mat3 dome_to_view;
@@ -27,7 +28,6 @@ vec2 project_ray(vec3 direction, mat4 projection) {
 
 void fragment() {
 	const float acrylic_index = 1.49;
-	const float water_index = 1.33;
 	vec3 incident = normalize(transpose(dome_to_view) * -VIEW);
 	vec3 inner_normal = normalize(shell_point / (dome_radii * dome_radii));
 	vec3 in_acrylic = refract(incident, -inner_normal, 1.0 / acrylic_index);
@@ -42,18 +42,24 @@ void fragment() {
 	float travel = (-b + sqrt(max(0.0, b * b - a * c))) / a;
 	vec3 outer_hit = shell_point + in_acrylic * travel;
 	vec3 outer_normal = normalize(outer_hit / (outer_radii * outer_radii));
-	vec3 in_water = refract(in_acrylic, -outer_normal, acrylic_index / water_index);
+	vec3 outside = refract(in_acrylic, -outer_normal, acrylic_index / mix(1.33, 1.0, air_exposure));
 
 	float grazing = 1.0 - clamp(dot(inner_normal, incident), 0.0, 1.0);
 	float bend_weight = bend * mix(sqrt(grazing), 1.0, spread);
-	vec3 preview_ray = dome_to_view * mix(incident, in_water, bend_weight);
+	vec3 preview_ray = dome_to_view * mix(incident, outside, bend_weight);
 	vec2 shift = project_ray(preview_ray, PROJECTION_MATRIX) - project_ray(-VIEW, PROJECTION_MATRIX);
-	vec2 source_uv = (SCREEN_UV + shift - vec2(0.5)) / overscan + vec2(0.5);
+	vec4 water = vec4(0.0);
+	if (air_exposure > 0.01) {
+		vec3 gravity = normalize(transpose(mat3(MODEL_MATRIX)) * vec3(0.0, -1.0, 0.0));
+		water = canopy_water(shell_point, gravity, VIEWPORT_SIZE.y);
+	}
+	vec2 source_uv = (SCREEN_UV + shift + water.xy - vec2(0.5)) / overscan + vec2(0.5);
 	ALBEDO = textureLod(scene_color, source_uv, 0.0).rgb;
 	if (night_vision) {
 		ALBEDO = intensify(scene_color, ALBEDO, source_uv, SCREEN_UV, 1.0 / VIEWPORT_SIZE,
 			1.0 / overscan, night_vision_daylight, TIME, !OUTPUT_IS_SRGB);
 	}
+	ALBEDO = ALBEDO * (1.0 - water.w) + vec3(0.85, 0.94, 1.0) * water.z;
 	// Keep this surface in the transparent pass so it depth-tests against the
 	// opaque cockpit hull and mounted instruments rather than covering them.
 	ALPHA = 1.0;

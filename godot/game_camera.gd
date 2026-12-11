@@ -152,7 +152,8 @@ func third_person_position(pose: Transform3D, delta: float, snap: bool) -> Vecto
 	# Solve the full boom before smoothing. Sampling only the already shortened
 	# camera position made its own obstruction appear/disappear every frame.
 	var offset: Vector3 = desired - target
-	var query := PhysicsRayQueryParameters3D.create(target,desired,1,exclusions)
+	var mask: int = 1 | (preload("res://surface_motion.gd").COAST_LAYER if game.pilot.surfacing_enabled else 0)
+	var query := PhysicsRayQueryParameters3D.create(target,desired,mask,exclusions)
 	var hit := game.get_world_3d().direct_space_state.intersect_ray(query)
 	var allowed: float = maxf(0.02,target.distance_to(hit.position) - 0.08) if not hit.is_empty() else offset.length()
 	var boom: float = game.camera_follow.clear_distance(offset.length(),allowed,delta,snap)
@@ -161,7 +162,8 @@ func third_person_position(pose: Transform3D, delta: float, snap: bool) -> Vecto
 	query.to = next
 	hit = game.get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty(): next = target + (next-target).normalized() * maxf(0.02,target.distance_to(hit.position)-0.05)
-	next.y = minf(next.y, game.pilot.surface_height - 0.2)
+	if not game.pilot.surfacing_enabled or not game.pilot.surface_motion.afloat:
+		next.y = minf(next.y, game.pilot.surface_height - 0.2)
 	return next
 
 func update_cinematic_camera() -> void:
