@@ -5,7 +5,7 @@ OpenSC is an open-source game remake for playing Criterion Games' [Sub Culture](
 
 [Watch the trailer here.](https://www.youtube.com/watch?v=_cgAMurOpoc)
 
-[Join the Discord](https://discord.gg/56ESd7m8w)
+[Join the Discord](https://discord.com/invite/TdFWkmKrUr)
 
 OpenSC brings this true forgotten gem to modern systems and expands on it with improved gameplay, new features and modding support. 
 
